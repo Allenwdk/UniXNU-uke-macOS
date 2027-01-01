@@ -45,7 +45,7 @@ runs:
       uses: actions/checkout@v4
       with:
         repository: TongHuaQWQ/xnu-linux-toolchain
-        ref: feat/macos27-arm64e-vtable-and-toolchain-fixes
+        ref: cac804b31641dcdd30f2751133d605ed50ea0718
         path: xnu-linux-toolchain
 
     - name: Restore optional Linux cross-toolchain cache

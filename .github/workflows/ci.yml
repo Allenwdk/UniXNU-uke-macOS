@@ -84,6 +84,13 @@ jobs:
           echo 'ok shell and python syntax'
           python3 scripts/check-16k-contract.py
 
+      - name: Check first-install packaging and rejection paths
+        working-directory: UniXNU-uke
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          python3 scripts/first-install/test_install.py
+
       - name: Check the Adreno 732 profile and generated headers
         working-directory: UniXNU-uke
         # Host-only: the profile test compiles against the checked-out
