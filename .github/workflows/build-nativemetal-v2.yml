@@ -23,6 +23,7 @@ permissions:
 env:
   MACOSX_SDK_URL: https://github.com/joseluisq/macosx-sdks/releases/download/26.1/MacOSX26.1.sdk.tar.xz
   MACOSX_SDK_SHA256: beee7212d265a6d2867d0236cc069314b38d5fb3486a6515734e76fa210c784c
+  APPLE_LIBTAPI_COMMIT: fa9443738c1a18accef4244732ec6d6ee97a8133
   XNU_LINUX_PREFIX: /home/runner/.local/xnu-linux
   RUSTUP_TOOLCHAIN: '1.98.0'
 
@@ -124,7 +125,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /home/runner/.local/xnu-linux
-          key: nativemetal-linux-tc-v1-${{ hashFiles('xnu-linux-toolchain/bootstrap.sh', 'xnu-linux-toolchain/toolchain/**') }}
+          key: nativemetal-linux-tc-v2-tapi-${{ hashFiles('xnu-linux-toolchain/bootstrap.sh', 'xnu-linux-toolchain/toolchain/**') }}
+
+      - name: Build apple-libtapi for linker TAPI support (cold runs only)
+        if: steps.tc-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euxo pipefail
+          SRC="$RUNNER_TEMP/apple-libtapi"
+          rm -rf "$SRC"
+          git clone -q https://github.com/tpoechtrager/apple-libtapi.git "$SRC"
+          git -C "$SRC" checkout -q "$APPLE_LIBTAPI_COMMIT"
+          INSTALLPREFIX="$XNU_LINUX_PREFIX" CC=clang CXX=clang++ JOBS="$(nproc)" \
+            "$SRC/build.sh"
+          INSTALLPREFIX="$XNU_LINUX_PREFIX" "$SRC/install.sh"
+          test -f "$XNU_LINUX_PREFIX/include/tapi/tapi.h"
+          test -f "$XNU_LINUX_PREFIX/lib/libtapi.so"
 
       - name: Bootstrap xnu-linux-toolchain (cold runs only)
         if: steps.tc-cache.outputs.cache-hit != 'true'
@@ -134,6 +149,8 @@ jobs:
         run: |
           set -euxo pipefail
           ./bootstrap.sh --prefix "$XNU_LINUX_PREFIX" --jobs "$(nproc)"
+          "$XNU_LINUX_PREFIX/cctools/bin/ld" -v > "$RUNNER_TEMP/ld-version.txt" 2>&1 || true
+          grep -q "TAPI support" "$RUNNER_TEMP/ld-version.txt"
 
       - name: Install Python build dependencies
         run: |
