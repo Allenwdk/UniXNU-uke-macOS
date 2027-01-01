@@ -1,7 +1,7 @@
 name: validate
 
 # Fast push checks. The macOS kernel build is expensive and lives in
-# build-kernel.yml, which is dispatch-only. This workflow catches the errors
+# build-kernel-linux.yml, which is dispatch-only. This workflow catches the errors
 # that used to surface only after a kernel build: malformed workflow/toml,
 # broken shell or Python syntax, and a patch series that no longer applies in
 # the kernel build's order.
