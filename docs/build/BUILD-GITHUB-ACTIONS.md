@@ -35,7 +35,9 @@
 - 内存容量：`8 GB` 还是 `12 GB`？（**通用单内核自动适配**，无需改 `board.toml`）
 - 存储容量：`128 GB`（UFS 3.1）还是 `256 GB / 512 GB`（UFS 4.0）？（决定 `data_gib` 大小！）
 
-按顺序运行以下工作流：
+**首次安装**需要下表中的组件，另需组装初始 `vendor_boot` 和 `userdata`。以下工作流不会自动生成完整刷机包。先核对 [首次安装与 GPU 更新的产物清单](GPU-ADDON.md)。
+
+**已有系统更新 GPU** 时，若仅更新用户态 V2 驱动，直接使用第 3 项。旧版 Updater 若选了已退役的 `package.yml` 或 `build-kernel.yml`，请在内核工作流设置中切换到 `build-kernel-linux.yml`。
 
 | 顺序 | 工作流文件 | 推荐参数（勿乱改） | 产出 Artifact | 耗时 |
 | --- | --- | --- | --- | --- |
@@ -46,7 +48,7 @@
 | 5 | **`build-apple-auth-store.yml`**（`ubuntu-latest`，可选，需 Apple ID / App Store / iCloud） | `auth_store_ref=refs/pull/12/head`<br>`platform=macos`<br>`pagesize=16384`<br>（原 macOS 构建/测试加 `build_macos=true`） | `uke-apple-auth-store`（四件套含 `unixnu-nacd`） | ~8 min（共享工具链冷启动；缓存命中更快） |
 
 > **如何判断高通固件是否提取成功**：
-> `build-kernel-linux.yml` 会自动调用 `fetch-xiaomi-firmware.yml`（默认 `rom=cn`、`cache_key=v3-cn`）。检查日志中出现：
+> `build-kernel-linux.yml` 会自动调用 `fetch-xiaomi-firmware.yml`（默认 `rom=cn`、`cache_key=v4-cn`）。检查日志中出现：
 > - `Keyboard(WN8030/I2C): firmware=82740 B`（国行 `nanosic/MCU_Upgrade.bin`）
 > - `ptrauth IOService::_Dispatch mismatches=0`
 > - `unresolved closure references: 0; stubbed functions: 0`
@@ -156,12 +158,11 @@ sudo /usr/local/bin/uke-sep-tool status
 ### 1. 构建 16K XNU 内核（`build-kernel-linux.yml` / `build-kernel-min.yml`）
 
 - **Linux 引擎（默认，约 8 分钟，零 macOS 排队 —— 真机全外设验证）**：
-  - `build-kernel-linux.yml` 运行在 `ubuntu-latest`，使用 Ubuntu 原生 `clang`/`lld`/`llvm` + `TongHuaQWQ/xnu-linux-toolchain`（包含 `iig.cpp` 的 `#elif defined(KERNEL) OSMemberFunctionCast` PAC 重签补丁 + 自动化的 `IOService::_Dispatch` ptrauth 门禁），并使用国行 ROM 固件缓存 `v3-cn`（`OS2.0.8.0.VOZCNXM`，含 `nanosic/MCU_Upgrade.bin` `82,740 B` + 国行 `devauth` TA `147,544 B`），上传 **`uke-kernel-min-linux`**（`kernel.macho`、`kernel.macho.sha256`、可选的 Ed25519 `kernel.macho.sig`、`native/native.macho`、`kernel.json`、`kernel.map.json`、`logs/`）。
+  - `build-kernel-linux.yml` 运行在 `ubuntu-latest`，使用 Ubuntu 原生 `clang`/`lld`/`llvm` + `TongHuaQWQ/xnu-linux-toolchain`（包含 `iig.cpp` 的 `#elif defined(KERNEL) OSMemberFunctionCast` PAC 重签补丁 + 自动化的 `IOService::_Dispatch` ptrauth 门禁），并使用国行 ROM 固件缓存 `v4-cn`（`OS2.0.8.0.VOZCNXM`，含 `nanosic/MCU_Upgrade.bin` `82,740 B` + 国行 `devauth` TA `147,544 B`），上传 **`uke-kernel-min-linux`**（`kernel.macho`、`kernel.macho.sha256`、可选的 Ed25519 `kernel.macho.sig`、`native/native.macho`、`kernel.json`、`kernel.map.json`、`logs/`）。
   - `apple-auth-store` 是可选项（默认 `include_apple_auth_store=false`），因此 Linux 内核构建约 8 分钟即可 `status=completed, conclusion=success`，不必等 macOS runner（`UniXNU-Updater` 能立即看到结果）。
   - **真机验证**（Run `52504140963`，`06be091`）：`stubbed={}`、`missing={}`、`ptrauth IOService::_Dispatch mismatches=0`、`Keyboard(WN8030/I2C): firmware=82740 B`；在 `uke` 上直接启动到 macOS 27.3（`26C5035r`）桌面，`hw.pagesize=16384`、144 Hz + 旋转、True Tone（`pcc_diag rc=0`）、Wi-Fi、蓝牙、音频、VPU、快充、小米 Pogo 键盘 + 触控板（`ShengKeyboardCover` & `UkeMagicTrackpad` 活动），以及独立自动亮度（`UkeAlsHidService` `CurrentLux`/`CurrentCCT` 活动）。
 - **其他 Linux 入口**
   - `build-kernel-min.yml` 复用同一 Ubuntu 工作流，保留 `ci-*` 分支触发和 `uke-kernel-min` 产物名。
-  - `build-kernel.yml` 分别构建 `uke_defconfig` 和指定配置，上传 `uke-kernel` 和 `uke-kernel-full`。
   - `build-macos27-bt-helpers.yml` 与 NativeMetal 共用 macOS 26.1 SDK、ld64 和 ldid，生成 `macos27-bt-helpers`。
 - **Dispatch 的 3 种方式**：
   1. **平板端（`UniXNU Updater.app`）**：在 Settings 中选择 `build-kernel-linux.yml` → 点击 **Cloud Build**（自动同步 Fork 并以 `ram_sku=auto` dispatch）。

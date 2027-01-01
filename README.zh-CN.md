@@ -33,7 +33,7 @@
 | **音频、Wi-Fi、AWDL 与蓝牙** | ✅ 真机实证 | 4×FS19xx 内建四扬声器（`LPAIF_VA` 4ch TDM）+ WCD939x SoundWire 内建麦（`48 kHz`，~30 ms 低延迟）+ WCN6750（`ath11k` AHB WB-IS 一致性 DMA，`awdl0` 在线，开机自动绑定原生 Wi-Fi 零 `DHCP-en0` 抢占）+ `QcaBluetooth`（3 Mbaud 蓝牙音频） |
 | **磁吸键盘套、原生触控板与电源管理** | ✅ 真机实证 | `nanosic,803` / `WN8030`（`MCU_Upgrade.bin` `82,740 B` + 国行 `devauth` TA `147,544 B` 迁入 `__UNIXNU_RO,__firmware` 零掉线）+ 原生 `AppleMultitouchDriver` 120 Hz 触控板 + 真深度休眠 / 磁吸合盖唤醒 + 正常重启、拔线关机与快充 |
 | **图形化授权、SEP AppVault 与 Gunyah EL2 虚拟化** | ✅ 真机实证 | Fail-Closed `MinimalAppleACM`（`acm=3`）+ `MinimalAppleSEP`（`sep=3`，QTEE + UFS RPMB + 非特权 UID 隔离 AppVault `UXP3`）+ `AppleKeyStoreState@2051df3` + `UkeGunyahService` ABI v2（`gunyah-probe=1`，按需 2 GiB 伪 CMA，16K macOS 内直启 4K ARM64 Linux SMP / Docker / `Gunyah-VK`） |
-| **纯 Linux 8 分钟免排队 CI + 国行流式固件 + 无线 OTA** | ✅ **Run `52504140963`** | **`build-kernel-linux.yml`**（`ubuntu-latest` + `iig.cpp` `OSMemberFunctionCast` PAC 重签 + 自动 `arm64e ptrauth` 门禁 + 16K 契约门禁 + Ed25519 签名，**8 分钟零排队**）+ `fetch-xiaomi-firmware.yml` 默认国行 `OS2.0.8.0.VOZCNXM`（`v3-cn`）HTTP Range 流式提固件 + 独立 `build-nativemetal-v2.yml` / `build-data-seed.yml` / `build-apple-auth-store.yml` + 配套 [`UniXNU-Updater`](https://github.com/TongHuaQWQ/UniXNU-Updater) |
+| **纯 Linux 8 分钟免排队 CI + 国行流式固件 + 无线 OTA** | ✅ **Run `52504140963`** | **`build-kernel-linux.yml`**（`ubuntu-latest` + `iig.cpp` `OSMemberFunctionCast` PAC 重签 + 自动 `arm64e ptrauth` 门禁 + 16K 契约门禁 + Ed25519 签名，**8 分钟零排队**）+ `fetch-xiaomi-firmware.yml` 默认国行 `OS2.0.8.0.VOZCNXM`（`v4-cn`）HTTP Range 流式提固件 + 独立 `build-nativemetal-v2.yml` / `build-data-seed.yml` / `build-apple-auth-store.yml` + 配套 [`UniXNU-Updater`](https://github.com/TongHuaQWQ/UniXNU-Updater) |
 
 ---
 

@@ -2,6 +2,8 @@
 
 从原厂 Android 全新安装时按本清单执行（不要跳过第 1 步）。日常更新（已有可启动 macOS 的平板）请直接用平板上的 `UniXNU Updater.app` 走无线 OTA，见 [`docs/build/BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md) Step 2.1。
 
+> **刷写前检查**：Fork 的 Actions 分别产出组件。初次安装需要可用的完整 `gpuaddon`、系统镜像和设备匹配的启动文件。请先核对 [首次安装产物清单](GPU-ADDON.md)，缺少任何一项时不要刷写。现有系统的重包脚本需要可启动的基础镜像。
+
 ## 1. 前置条件与强制原厂备份
 
 - 解锁小米平板 7 / POCO Pad X1（`uke`，SM7675，8 GB / 12 GB，128 GB / 256 GB / 512 GB）的 bootloader。
