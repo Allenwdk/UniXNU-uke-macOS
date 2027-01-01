@@ -10,6 +10,17 @@ case "$(basename "$0")" in
   *++) real="${NATIVEMETAL_CLANGXX:-clang++}" ;;
   *)   real="${NATIVEMETAL_CLANG:-clang}" ;;
 esac
+case "$real" in
+  /*) ;;
+  *)
+    resolved="$(command -v "$real" 2>/dev/null || true)"
+    if [ -z "$resolved" ] || [ "$resolved" = "$0" ]; then
+      echo "nativemetal-clang: refusing recursive compiler resolution for $real" >&2
+      exit 127
+    fi
+    real="$resolved"
+    ;;
+esac
 
 link=1
 for arg in "$@"; do

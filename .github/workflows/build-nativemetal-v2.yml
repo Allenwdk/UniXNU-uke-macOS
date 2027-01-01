@@ -168,7 +168,6 @@ jobs:
           make -C "$RUNNER_TEMP/ldid-src" -j"$(nproc)" VERSION=2.1.5-procursus7
           mkdir -p "$RUNNER_TEMP/nativemetal-bin"
           install -m755 "$RUNNER_TEMP/ldid-src/ldid" "$RUNNER_TEMP/nativemetal-bin/ldid"
-          echo "$RUNNER_TEMP/nativemetal-bin" >> "$GITHUB_PATH"
 
       - name: Create Linux Mach-O compiler wrappers
         run: |
@@ -177,14 +176,21 @@ jobs:
           LD64="$XNU_LINUX_PREFIX/cctools/bin/ld"
           STRIP="$XNU_LINUX_PREFIX/cctools/bin/strip"
           AR="$(command -v llvm-ar)"
+          CLANG="$(command -v clang)"
+          CLANGXX="$(command -v clang++)"
           test -x "$LD64"
           test -x "$STRIP"
           install -m755 UniXNU-uke/scripts/linux/nativemetal-clang "$BIN/clang"
           install -m755 UniXNU-uke/scripts/linux/nativemetal-clang "$BIN/clang++"
           ln -sf "$AR" "$BIN/ar"
           ln -sf "$STRIP" "$BIN/strip"
-          echo "NATIVEMETAL_LD64=$LD64" >> "$GITHUB_ENV"
-          "$BIN/clang" --version
+          {
+            echo "NATIVEMETAL_LD64=$LD64"
+            echo "NATIVEMETAL_CLANG=$CLANG"
+            echo "NATIVEMETAL_CLANGXX=$CLANGXX"
+          } >> "$GITHUB_ENV"
+          NATIVEMETAL_CLANG="$CLANG" NATIVEMETAL_CLANGXX="$CLANGXX" \
+            NATIVEMETAL_LD64="$LD64" "$BIN/clang" --version
           ls -la "$BIN"
 
       - name: Cache Cargo crates for NativeMetal V2
