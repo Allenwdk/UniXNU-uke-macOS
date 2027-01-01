@@ -55,7 +55,7 @@ on:
           - 'false'
           - 'true'
       include_apple_auth_store:
-        description: 'Also build AppleAuthStore on macOS runner (off by default so Linux runs complete fast for UniXNU-Updater)'
+        description: 'Also build AppleAuthStore (runs on ubuntu-latest by default; off so Linux runs complete fast for UniXNU-Updater)'
         required: false
         default: false
         type: boolean
