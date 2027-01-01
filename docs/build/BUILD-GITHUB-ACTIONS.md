@@ -159,8 +159,10 @@ sudo /usr/local/bin/uke-sep-tool status
   - `build-kernel-linux.yml` 运行在 `ubuntu-latest`，使用 Ubuntu 原生 `clang`/`lld`/`llvm` + `TongHuaQWQ/xnu-linux-toolchain`（包含 `iig.cpp` 的 `#elif defined(KERNEL) OSMemberFunctionCast` PAC 重签补丁 + 自动化的 `IOService::_Dispatch` ptrauth 门禁），并使用国行 ROM 固件缓存 `v3-cn`（`OS2.0.8.0.VOZCNXM`，含 `nanosic/MCU_Upgrade.bin` `82,740 B` + 国行 `devauth` TA `147,544 B`），上传 **`uke-kernel-min-linux`**（`kernel.macho`、`kernel.macho.sha256`、可选的 Ed25519 `kernel.macho.sig`、`native/native.macho`、`kernel.json`、`kernel.map.json`、`logs/`）。
   - `apple-auth-store` 是可选项（默认 `include_apple_auth_store=false`），因此 Linux 内核构建约 8 分钟即可 `status=completed, conclusion=success`，不必等 macOS runner（`UniXNU-Updater` 能立即看到结果）。
   - **真机验证**（Run `52504140963`，`06be091`）：`stubbed={}`、`missing={}`、`ptrauth IOService::_Dispatch mismatches=0`、`Keyboard(WN8030/I2C): firmware=82740 B`；在 `uke` 上直接启动到 macOS 27.3（`26C5035r`）桌面，`hw.pagesize=16384`、144 Hz + 旋转、True Tone（`pcc_diag rc=0`）、Wi-Fi、蓝牙、音频、VPU、快充、小米 Pogo 键盘 + 触控板（`ShengKeyboardCover` & `UkeMagicTrackpad` 活动），以及独立自动亮度（`UkeAlsHidService` `CurrentLux`/`CurrentCCT` 活动）。
-- **macOS 引擎（原生 Xcode）**：
-  - `build-kernel-min.yml` 运行在 `macos-latest`，上传 **`uke-kernel-min`**，产物布局完全相同。
+- **其他 Linux 入口**
+  - `build-kernel-min.yml` 复用同一 Ubuntu 工作流，保留 `ci-*` 分支触发和 `uke-kernel-min` 产物名。
+  - `build-kernel.yml` 分别构建 `uke_defconfig` 和指定配置，上传 `uke-kernel` 和 `uke-kernel-full`。
+  - `build-macos27-bt-helpers.yml` 与 NativeMetal 共用 macOS 26.1 SDK、ld64 和 ldid，生成 `macos27-bt-helpers`。
 - **Dispatch 的 3 种方式**：
   1. **平板端（`UniXNU Updater.app`）**：在 Settings 中选择 `build-kernel-linux.yml` → 点击 **Cloud Build**（自动同步 Fork 并以 `ram_sku=auto` dispatch）。
   2. **GitHub Web UI**：打开 Fork → **Actions** → `build-uke-kernel-linux` → **Run workflow**（保持默认：`defconfig=uke-macos_defconfig`、`skip_prelink=false`、`ram_sku=auto`）。
@@ -177,7 +179,7 @@ sudo /usr/local/bin/uke-sep-tool status
      # 运行成功后下载产物
      gh run download <RUN_ID> -n uke-kernel-min-linux -D ./out-linux-ci
 
-     # 备选：macOS runner 构建
+     # 备选：保留原产物名的 Ubuntu 构建
      gh workflow run build-kernel-min.yml \
        -f defconfig=uke-macos_defconfig \
        -f core_repository=TongHuaQWQ/UniXNU \
