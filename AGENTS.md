@@ -1,5 +1,7 @@
 # Agent Guide — `UniXNU-uke-macOS` (Xiaomi Pad 7 / POCO Pad X1 · `uke`, SM7675)
 
+> 首装内核与运行时请先按[双工作流指南](docs/build/FIRST-INSTALL-ACTIONS.md) 配对构建、解密、核验并停止。不要自动组装 vendor_boot 或刷写。常规内核和独立 V2 入口用于更新。新首装路径待 CI 和真机验证。
+
 > **Read this file first before editing, building, or dispatching CI.**
 > This document is the concise entry point for AI coding agents (Antigravity, Claude Code, Codex, Cursor, etc.) and contributors helping users build, debug, or package native **16 KiB macOS 27.3 (`26C5035r`)** on **Xiaomi Pad 7 / POCO Pad X1 (`uke`, Qualcomm SM7675 / Adreno 732, 8 GB & 12 GB RAM)**.
 > Detailed guidance lives in `docs/` — see the routing table in §3.

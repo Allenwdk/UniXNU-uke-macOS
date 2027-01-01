@@ -53,7 +53,7 @@
 1. **Fork 本仓库**到你自己的 GitHub 账号下，并在你的 Fork 仓库中启用 **Actions**。
 2. **编译原生 16 KiB 内核（推荐首选 Linux 免排队引擎）**：
    - **纯 Linux 引擎（默认推荐，~8 分钟零排队，真机全功能实证 Run `52504140963`）**：Actions → **`build-uke-kernel-linux`** → Run workflow，产出 **`uke-kernel-min-linux`**（含 `kernel.macho`、`kernel.macho.sha256`、可选 Ed25519 `kernel.macho.sig`、`native/native.macho`、`kernel.json`）。
-   - **macOS 原生引擎（备选）**：Actions → **`build-uke-kernel-min`** → Run workflow，产出同结构 **`uke-kernel-min`**。
+   - **Linux 兼容入口**：Actions → **`build-uke-kernel-min`** → Run workflow，产出同结构 **`uke-kernel-min`**。
    - 常用参数：`defconfig=uke-macos_defconfig`、`core_repository=TongHuaQWQ/UniXNU`、`core_ref=macos`、`skip_prelink=false`、`ram_sku=auto`（`auto`/`8g`/`12g` 产出同一份 8 GB 为主、自适应兼容 12 GB 的通用 16K 内核）、`include_apple_auth_store=false`（默认关闭，不拖慢内核出包）。
    - **8+128 GB 机型说明**：直接复用同一份通用 16K 内核与 UEFI（驱动会自动识别 UFS 3.1 并回退 Legacy 单队列，不干扰 8+256 GB 主设备），**首次建盘只需通过 Actions → `build-uke-data-seed` 将 `data_gib` 设为 `80`**（勿用默认 `192`），详见 [`docs/build/STORAGE-128GB-UFS31.md`](docs/build/STORAGE-128GB-UFS31.md)；该工作流现已运行于 `ubuntu-latest`，无需 macOS runner。
 3. **独立编译 GPU 插件**（Actions → **`build-nativemetal-v2`** → Run workflow，运行于 `ubuntu-latest`）：
@@ -78,7 +78,7 @@
 
 本仓库已内置精简的 AI Agent 入口指南 [**AGENTS.md**](AGENTS.md)（执行门禁、硬规则与文档索引），详细的 CI/本地构建步骤、排坑手册与各 SKU 说明均位于 `docs/`。克隆本仓库后，直接对你的 AI Agent 说：
 
-> 请先阅读本仓库的 `AGENTS.md`、`board.toml`、`feeds.toml` 和 `proprietary-files.txt`，然后帮我选择【GitHub Actions 云端编译】或【本地编译】完成小米平板 7 (`uke`) 原生 16K macOS 27.3 的内核与 `NativeAdrenoMetalV2` 出包（注意不要向 Git 提交任何私有固件或密钥）。
+> 先读 AGENTS.md 和 [首装 Actions 指南](docs/build/FIRST-INSTALL-ACTIONS.md)。用我的 Fork 分别构建 Linux 首装内核和 GPU Addon，跟踪两次运行，在本地解密并验证配对，报告缺件和未验证项。不要打包 vendor_boot 或刷机。
 
 ---
 

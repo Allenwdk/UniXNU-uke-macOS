@@ -1,5 +1,7 @@
 # 端到端首次安装指南（原厂 Android → 原生 16K macOS 27.3）
 
+> 首装内核与运行时请先按[双工作流指南](FIRST-INSTALL-ACTIONS.md) 配对构建、解密、核验并停止。不要自动组装 vendor_boot 或刷写。常规内核和独立 V2 入口用于更新。新首装路径待 CI 和真机验证。
+
 从原厂 Android 全新安装时按本清单执行（不要跳过第 1 步）。日常更新（已有可启动 macOS 的平板）请直接用平板上的 `UniXNU Updater.app` 走无线 OTA，见 [`docs/build/BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md) Step 2.1。
 
 > **刷写前检查**：Fork 的 Actions 分别产出组件。初次安装需要可用的完整 `gpuaddon`、系统镜像和设备匹配的启动文件。请先核对 [首次安装产物清单](GPU-ADDON.md)，缺少任何一项时不要刷写。现有系统的重包脚本需要可启动的基础镜像。
@@ -16,13 +18,13 @@
   fastboot reboot
   ```
 
-## 2. 准备四个可刷写产物
+## 2. 准备系统镜像与配套组件
 
 通过个人 Fork 上的 GitHub Actions，或在本地用 `./unixnu` 构建：
 
 - **统一 16K UEFI（`boot.img`）**：运行 `build-uefi.yml`（从官方小米 CDN 流式获取 DXE 二进制，产出 8G/12G 统一的 `boot-uke-unified.img`）。
-- **16K 内核（`kernel.macho`）**：运行 `build-kernel-linux.yml`（`defconfig=uke-macos_defconfig`，`ram_sku=auto`，约 8 分钟，零 macOS 排队）。
-- **GPU 插件（`NativeAdrenoMetalV2.bundle`）**：运行 `build-nativemetal-v2.yml`（`ubuntu-latest` 纯 Linux 构建，产出 `uke-nativemetal-v2`）。
+- **16K 内核（`kernel.macho`）**：运行 `build-first-install-kernel.yml`。
+- **GPU 插件（`NativeAdrenoMetalV2.bundle`）**：由配套的 `build-macos27-gpu-addon.yml` 构建并组包。
 - **Root 与 APFS Data Seed（`userdata`）**：
   - 准备 macOS 27.3（`26C5035r`）root 镜像（`./unixnu userdata -D ../UniXNU-uke-macOS`）与 APFS Data seed：运行 GitHub Actions **`build-data-seed.yml`**（现在运行在 `ubuntu-latest`，无需 macOS runner / `hdiutil`，详见 [`docs/build/BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md) §4；离线 Mac 也可用 `scripts/make-macos-data-seed.py`）：
     - **256 GB / 512 GB**：`data_gib=192`（`volume_uuid=BB2462E2-040E-4F82-9C69-CACB7A872551`）

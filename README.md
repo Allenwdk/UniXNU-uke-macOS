@@ -51,7 +51,7 @@ Fork this repository and enable **Actions** to build both components (stock Xiao
 
 1. **Build Native 16 KiB Kernel**:
    - **Linux Engine (Default & Recommended, ~8 min zero macOS queue, hardware-verified Run `52504140963`)**: Actions → **`build-uke-kernel-linux`** → Run workflow → downloads **`uke-kernel-min-linux`** (`kernel.macho`, `kernel.macho.sha256`, optional Ed25519 `kernel.macho.sig`, `native/native.macho`, `kernel.json`).
-   - **macOS Engine (Alternative)**: Actions → **`build-uke-kernel-min`** → Run workflow → downloads **`uke-kernel-min`** with the same artifact layout.
+   - **Linux compatibility entry**: Actions → **`build-uke-kernel-min`** → Run workflow → downloads **`uke-kernel-min`** with the same artifact layout.
    - Defaults: `defconfig=uke-macos_defconfig`, `core_repository=TongHuaQWQ/UniXNU`, `core_ref=macos`, `skip_prelink=false`, `ram_sku=auto` (universal 8/12 GB 16K kernel), `include_apple_auth_store=false`.
    - **8+128 GB Units**: Use the exact same universal 16K kernel & UEFI (UFS 3.1 auto-falls back to Legacy single-doorbell mode without touching 256 GB UFS 4.0); for first-time Data setup, dispatch Actions → **`build-uke-data-seed`** with **`data_gib=80`** instead of `192` (see [`docs/build/STORAGE-128GB-UFS31.md`](docs/build/STORAGE-128GB-UFS31.md); it runs on `ubuntu-latest`, no macOS runner required).
 2. **Build `NativeAdrenoMetalV2` GPU Plugin** (Actions → **`build-nativemetal-v2`** → Run workflow, runs on `ubuntu-latest`):
@@ -76,7 +76,7 @@ Fork this repository and enable **Actions** to build both components (stock Xiao
 
 This repo ships a concise agent entry point in [**AGENTS.md**](AGENTS.md) (mandatory gates, hard rules, and a docs routing table); the detailed CI/local build guides, pitfalls, and SKU notes live in `docs/`. Point your AI assistant at this repo and prompt:
 
-> Read `AGENTS.md`, `board.toml`, `feeds.toml`, and `proprietary-files.txt` first, then help me build the native 16K macOS 27.3 kernel and `NativeAdrenoMetalV2` for Xiaomi Pad 7 (`uke`) via GitHub Actions CI or local build (never commit any proprietary firmware or secrets).
+> Read AGENTS.md and the [first-install Actions guide](docs/build/FIRST-INSTALL-ACTIONS.md). Dispatch both Linux builds on my fork, track the exact runs, decrypt locally and verify the pair. Report missing inputs and unverified features. Stop before vendor_boot assembly or flashing.
 
 ---
 

@@ -1,5 +1,7 @@
 # 🌟 主推构建方案：GitHub Actions 纯 Linux 云端构建（8 分钟零排队）
 
+> 首装内核与运行时请先按[双工作流指南](FIRST-INSTALL-ACTIONS.md) 配对构建、解密、核验并停止。不要自动组装 vendor_boot 或刷写。常规内核和独立 V2 入口用于更新。新首装路径待 CI 和真机验证。
+
 > **致所有用户与 AI Agent（必读）**：
 > 这是 **Xiaomi Pad 7 / POCO Pad X1（`uke`，SM7675）原生 16 KiB macOS 27.3 (`26C5035r`)** **最完善、最稳定、官方主推**的构建方案。
 > - **不需要本地 Mac / Xcode / Linux 工具链**：纯 Ubuntu Runner 约 **8 分钟零排队**产出与主线一致的 16K 内核。
@@ -35,7 +37,7 @@
 - 内存容量：`8 GB` 还是 `12 GB`？（**通用单内核自动适配**，无需改 `board.toml`）
 - 存储容量：`128 GB`（UFS 3.1）还是 `256 GB / 512 GB`（UFS 4.0）？（决定 `data_gib` 大小！）
 
-**首次安装**需要下表中的组件，另需组装初始 `vendor_boot` 和 `userdata`。以下工作流不会自动生成完整刷机包。先核对 [首次安装与 GPU 更新的产物清单](GPU-ADDON.md)。
+**首次安装**用双工作流替代下表第 2、3 项，另需组装初始 `vendor_boot` 和 `userdata`。以下工作流不会自动生成完整刷机包。先核对 [首次安装与 GPU 更新的产物清单](GPU-ADDON.md)。
 
 **已有系统更新 GPU** 时，若仅更新用户态 V2 驱动，直接使用第 3 项。旧版 Updater 若选了已退役的 `package.yml` 或 `build-kernel.yml`，请在内核工作流设置中切换到 `build-kernel-linux.yml`。
 
