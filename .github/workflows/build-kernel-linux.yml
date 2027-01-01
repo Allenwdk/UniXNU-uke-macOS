@@ -6,6 +6,27 @@ name: build-uke-kernel-linux
 # kernel.json, kernel.map.json, logs/) so UniXNU-Updater can consume either seamlessly.
 
 on:
+  workflow_call:
+    inputs:
+      defconfig:
+        required: true
+        type: string
+      artifact_name:
+        required: true
+        type: string
+      core_repository:
+        type: string
+      core_ref:
+        type: string
+      skip_prelink:
+        type: string
+      ram_sku:
+        type: string
+      include_apple_auth_store:
+        type: boolean
+    secrets:
+      OTA_SIGNING_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       defconfig:
@@ -326,7 +347,7 @@ jobs:
           export XNU_UBSAN_MINIMAL_RUNTIME=DEBUG
           export CCC_OVERRIDE_OPTIONS="# +-Wno-error=missing-designated-field-initializers +-Wno-error=unused-but-set-global +-Wno-shadow-header +-Wno-unknown-warning-option"
 
-          (cd UniXNU && ./unixnu defconfig ${{ env.UKE_DEFCONFIG }} -D ../UniXNU-uke && ./unixnu tree -D ../UniXNU-uke)
+          (cd UniXNU && ./unixnu defconfig "$UKE_DEFCONFIG" -D ../UniXNU-uke && ./unixnu tree -D ../UniXNU-uke)
           OUT=$(cd UniXNU && ./unixnu status --json -D ../UniXNU-uke | python3 -c 'import json,sys;print(json.load(sys.stdin)["output"])')
           echo "UKE_OUT_DIR=$OUT" >> "$GITHUB_ENV"
           TREE="$OUT/tree"
@@ -527,7 +548,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uke-kernel-min-linux
+          name: ${{ inputs.artifact_name || 'uke-kernel-min-linux' }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14
