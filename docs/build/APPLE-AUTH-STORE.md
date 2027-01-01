@@ -3,7 +3,7 @@
 ## 安装（推荐一键）
 
 - **推荐：通过 `UniXNU Updater.app`**：
-  - 在个人 Fork 上 dispatch `build-apple-auth-store.yml`（`platform=macos`、`pagesize=16384`）（或使用已签名的 release catalog），然后打开 **`UniXNU Updater.app`** → **「其他可用更新」** → 安装 **Apple ID / App Store / iCloud 套件**。
+  - 在个人 Fork 上 dispatch `build-apple-auth-store.yml`（默认运行在 `ubuntu-latest` 纯 Linux 构建；`platform=macos`、`pagesize=16384`；macOS 测试构建加 `build_macos=true`）（或使用已签名的 release catalog），然后打开 **`UniXNU Updater.app`** → **「其他可用更新」** → 安装 **Apple ID / App Store / iCloud 套件**。
   - Updater 会自动安装**四件套**（`libunixnu_apple_auth_store.dylib`、`unixnu-anisetted` `:6969`、`unixnu-sapd` `:8099`、`unixnu-nacd` 零 VM APNs/NAC），把官方 FairPlay 引擎（`libCoreFP.so`、`libstoreapi.so`）下载到 `/private/var/db/unixnu-auth/fp-engines/`，补齐 `auth_native_mode.txt=fast` 与 `cdpd_guard.txt=0`（若不存在），把只读的 `/System/Volumes/Data/Library/Apple` 符号链接转换为真实可写目录（修复 Xcode / Apple `.pkg` 的 `system_installd` `Code=100`），把全部 16K CDHash 登记到 `/Library/Application Support/UniXNUUpdater/trust-registry.json`，并原地重包 `vendor_boot`。
 
 - **手动注意事项**：

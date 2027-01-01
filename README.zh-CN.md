@@ -261,7 +261,7 @@ sudo sysctl -w kern.unixnu_charge_limit=0     # 关闭限制，恢复默认充�
 
 - **无线更新器（推荐）**：从 [`TongHuaQWQ/UniXNU-Updater`](https://github.com/TongHuaQWQ/UniXNU-Updater) 安装 `/Applications/UniXNU Updater.app`，支持 Linux 免排队（`build-kernel-linux.yml`）/ macOS 双引擎云构建、独立更新 `NativeAdrenoMetalV2`（`build-nativemetal-v2.yml`），并通过 `/Library/Application Support/UniXNUUpdater/trust-registry.json` 持久化所有 16K CDHash，避免升级内核时冲掉用户态签名。
 - **`UniXNU/AppleAuthStore`（可选 Apple ID / iCloud / App Store / APNs 兼容栈）**：
-  1. 在 GitHub Actions 运行 **`build-apple-auth-store.yml`**，产出 `uke-apple-auth-store`（含 `libunixnu_apple_auth_store.dylib`、`unixnu-anisetted`、`manifest.json` 16K CDHash 与 `patches/xnu/`）；
+  1. 在 GitHub Actions 运行 **`build-apple-auth-store.yml`**（默认 `ubuntu-latest` 纯 Linux 构建；原 macOS 测试构建加 `build_macos=true`），产出 `uke-apple-auth-store`（含 `libunixnu_apple_auth_store.dylib`、`unixnu-anisetted`、`manifest.json` 16K CDHash 与 `patches/xnu/`）；
   2. **必需内核补丁**：若启用 dylib 注入，请先在内核构建前幂等合入产物自带的 `patches/xnu/apple-auth-store-inject.patch` 与 `patches/xnu/csops-entitlements-teamid.patch`；
   3. **用户态安装与互斥**：先卸载旧版 `libuke_appleid.dylib` / `redwood_anisetted`，再将新版二进制与 `LaunchDaemon` 装到持久化 Data 卷（安装前先 `launchctl bootout` 再 `bootstrap`），并将 `manifest.json` 中的 16K CDHash 写入 `trust-registry.json` 随 `vendor_boot` 同步进 `kernel.macho.trustcache`。
 

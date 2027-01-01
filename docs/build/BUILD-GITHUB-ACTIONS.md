@@ -43,7 +43,7 @@
 | 2 | **`build-kernel-linux.yml`**（🌟 主推） | `defconfig=uke-macos_defconfig`<br>`core_repository=TongHuaQWQ/UniXNU`<br>`core_ref=macos`<br>`skip_prelink=false`<br>`ram_sku=auto`<br>`include_apple_auth_store=false` | `uke-kernel-min-linux`（`kernel.macho` + `.sha256`） | **~8 min** |
 | 3 | **`build-nativemetal-v2.yml`**（`ubuntu-latest`） | 留空默认（自动锁定 `feeds.toml` 的 A732 V3b + PR #102） | `uke-nativemetal-v2`（`NativeAdrenoMetalV2.bundle`） | ~10 min（冷工具链首次更长） |
 | 4 | **`build-data-seed.yml`**（`ubuntu-latest`，仅首次装机需要） | **8+128 GB 必须填 `data_gib=80`**<br>**256 GB 填 `data_gib=192`**<br>**512 GB 填 `data_gib=400`**<br>`volume_uuid=BB2462E2-040E-4F82-9C69-CACB7A872551` | `uke-macos-data-seed-<size>g`（`data.dbr`） | ~7 min（首次含 OS 下载/解密） |
-| 5 | **`build-apple-auth-store.yml`**（可选，需 Apple ID / App Store / iCloud） | `auth_store_ref=refs/pull/12/head`<br>`platform=macos`<br>`pagesize=16384` | `uke-apple-auth-store`（四件套含 `unixnu-nacd`） | ~8 min |
+| 5 | **`build-apple-auth-store.yml`**（`ubuntu-latest`，可选，需 Apple ID / App Store / iCloud） | `auth_store_ref=refs/pull/12/head`<br>`platform=macos`<br>`pagesize=16384`<br>（原 macOS 构建/测试加 `build_macos=true`） | `uke-apple-auth-store`（四件套含 `unixnu-nacd`） | ~8 min（共享工具链冷启动；缓存命中更快） |
 
 > **如何判断高通固件是否提取成功**：
 > `build-kernel-linux.yml` 会自动调用 `fetch-xiaomi-firmware.yml`（默认 `rom=cn`、`cache_key=v3-cn`）。检查日志中出现：
@@ -205,10 +205,15 @@ sudo /usr/local/bin/uke-sep-tool status
 
 ### 3. 构建 `UniXNU/AppleAuthStore`（`build-apple-auth-store.yml`）
 
-- **工作内容**：运行在 `macos-15`，执行 `UniXNU/AppleAuthStore` 的全部 6 个宿主单元测试，适配 macOS 27.3 的构建脚本与进程别名（`App Store`、`System Settings`、`AppleIDSettings`、`com.apple.iCloudHelper`、`storeuid`、`storekitagent`、`storeaccountd`、`commerce`）以及按设备的 `+[AMSDevice deviceGUID]`（`en0` MAC 回退），用 `--pagesize 16384` 交叉编译**四件套**（`libunixnu_apple_auth_store.dylib` + `unixnu-anisetted` `:6969` + `unixnu-sapd` `:8099` + `unixnu-nacd`，Unicorn v2.1.1），打包 `fetch-fp-engines.py`，生成 `manifest.json`（SHA-256 + 16K CDHash + 可选 Ed25519 `.sig`），上传 **`uke-apple-auth-store`**。
+- **工作内容（默认 Linux，`ubuntu-latest`）**：通过共享 `.github/actions/darwin-linux` 获取 `MacOSX26.1.sdk`、`xnu-linux-toolchain`（cctools/ld64 + TAPI）、`llvm-ar`/`ranlib` 与 `ldid`（缓存仅作可选加速，冷启动可完整拉取），并用 `scripts/linux/apple-auth-store-adapt.py` 适配 macOS 27.3 的构建脚本与进程别名（`App Store`、`System Settings`、`AppleIDSettings`、`com.apple.iCloudHelper`、`storeuid`、`storekitagent`、`storeaccountd`、`commerce`）以及按设备的 `+[AMSDevice deviceGUID]`（`en0` MAC 回退）；`scripts/linux/build-apple-auth-store.py` 跳过 macOS 专属的 XPC 测试（`test_fp_dead_xpc.m`），保留 5 个可移植 C 宿主单元测试，用 `--pagesize 16384` 交叉编译**四件套**（`libunixnu_apple_auth_store.dylib` + `unixnu-anisetted` `:6969` + `unixnu-sapd` `:8099` + `unixnu-nacd`，Unicorn v2.1.1）。Linux 侧从同一 Procursus `ldid` 源码重建 `PageShift_=0x0e` 的 **16 KiB CodeDirectory** 签名器（`--pagesize 4096` 时使用原 4 KiB ldid），然后打包 `fetch-fp-engines.py`，生成 `manifest.json`（SHA-256 + 16K CDHash + 可选 Ed25519 `.sig`），上传 **`uke-apple-auth-store`**。
+- **验证**（Run `53192377035`，head `8d3537c`）：`apple-auth-store-linux` 在 `ubuntu-latest` 成功（约 3 分钟；`apple-auth-store` macOS job 按预期 skipped），产出 `uke-apple-auth-store` 四件套与 `manifest.json`（`pagesize=16384`，4 个 CDHash；下载产物复核 SHA-256、CDHash 与全部 CodeDirectory `pageShift=14` 一致；`libunixnu_apple_auth_store.dylib` 为 arm64e，`unixnu-anisetted` 为 arm64e，`unixnu-sapd`/`unixnu-nacd` 为纯 arm64）。未做真机运行验证。
+- **保留的 macOS 测试构建**：原 `macos-15` job 完整保留（含全部 6 个宿主单元测试，包括 `test_fp_dead_xpc.m` 与系统 `codesign`）。`platform=ios` 自动选择 macOS；`platform=macos` 时加 `-f build_macos=true` 走原 macOS 构建（同样上传 `uke-apple-auth-store`，两个 job 互斥执行）。
 - **通过 GitHub CLI 触发（`gh`）**：
   ```sh
+  # 默认：ubuntu-latest 纯 Linux 构建（无需 macOS runner）
   gh workflow run build-apple-auth-store.yml -f platform=macos -f pagesize=16384
+  # 原 macOS 构建 + 全部宿主测试（测试/对照用）
+  gh workflow run build-apple-auth-store.yml -f platform=macos -f pagesize=16384 -f build_macos=true
   ```
 - 部署与运行时配置见 [`docs/build/APPLE-AUTH-STORE.md`](APPLE-AUTH-STORE.md)。
 

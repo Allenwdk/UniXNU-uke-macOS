@@ -106,7 +106,8 @@ sh tools/npu/fetch-x1e-sources.sh /private/var/ngpu/npu-src
 ## AppleAuthStore
 
 推荐在 `UniXNU Updater.app` 中一键安装/更新：先触发 `build-apple-auth-store.yml`
-（`platform=macos`, `pagesize=16384`），等构建成功后再次「检查更新」并安装三件套。
+（`platform=macos`, `pagesize=16384`；默认在 `ubuntu-latest` 纯 Linux 构建，macOS 测试构建加 `build_macos=true`），
+等构建成功后再次「检查更新」并安装四件套。
 安装器会自动补齐 FairPlay 引擎、`auth_native_mode.txt=fast`、`cdpd_guard.txt=0`
 与 `/System/Volumes/Data/Library/Apple` 实目录修复，不需要手工步骤。
 
