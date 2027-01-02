@@ -49,6 +49,8 @@ def cloud(a):
     subprocess.run([DEVICE/'scripts/first-install/dispatch.sh', a.repo, key, '--prepare'], check=True)
     jobs = {'kernel': 'build-first-install-kernel.yml', 'addon': 'build-macos27-gpu-addon.yml',
             'uefi': 'build-uefi.yml', 'data': 'build-data-seed.yml'}
+    for role, value in runs.items():
+        require(role in jobs and str(value).isdecimal(), 'check the dispatched '+role+' run ID in runs.json')
     for role, workflow in jobs.items():
         if role in runs:
             continue
@@ -65,7 +67,6 @@ def cloud(a):
         save()
     for role, workflow in jobs.items():
         run = str(runs[role])
-        require(run.isdecimal(), 'check the dispatched '+role+' run ID in runs.json')
         endpoint = repo+'/actions/runs/'+run
         metadata = json.loads(gh('api', endpoint))
         require(metadata['path'] == '.github/workflows/'+workflow and metadata['head_sha'] == rev

@@ -128,6 +128,7 @@ def assemble(a):
         if 'CDHash' in item:
             require(bytes.fromhex(item['CDHash']) in trust, 'missing CDHash '+item['path'])
     require(os.environ.get('UNIXNU_UNIQUE_CHIP_ID'), 'set UNIXNU_UNIQUE_CHIP_ID locally')
+    require(not a.work.resolve().is_relative_to(DEVICE), 'keep images outside checkout')
     a.work.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=a.mode+'-', dir=a.work.resolve()))
     print(out, flush=True)
@@ -165,7 +166,13 @@ def assemble(a):
         metadata.rename(metadata.with_name(phase+'.json'))
         vendor = out/(phase+'.img')
         build('vendor_boot', '--stock', a.stock.resolve(), '--ramdisk', payload, '--output', vendor, '--verify-against')
-        require(vendor.stat().st_size <= 96 << 20 and vendor.read_bytes().startswith(b'VNDRBOOT'), 'invalid vendor image')
+        with vendor.open('rb') as stream:
+            header = stream.read(4096)
+            require(vendor.stat().st_size <= 96 << 20 and header[:8] == b'VNDRBOOT'
+                    and struct.unpack_from('<II', header, 8) == (4, 4096), 'invalid vendor image')
+            length = struct.unpack_from('<I', header, 24)[0]
+            require(length == payload.stat().st_size and
+                    hashlib.sha256(stream.read(length)).hexdigest() == details['payload_sha256'], 'wrong vendor ramdisk')
         images[phase] = vendor
         payload.rename(payload.with_name(phase+'.fat'))
     require(sha(images['normal']) != sha(images['initial']), 'identical payloads')
@@ -210,6 +217,10 @@ def flash(a):
     phrase = 'WRITE ' + a.serial + ' ' + ' '.join(t for t, _ in writes)
     print('Backups required. These partitions will be overwritten. Initial installation destroys target data.')
     require(input('Type '+phrase+' to confirm: ') == phrase, 'cancelled')
+    marker = a.report.with_suffix('.initial-started')
+    if a.phase == 'initial':
+        with marker.open('x') as f:
+            f.write('Initial write started. Inspect device before attempting recovery.\n')
     for target, path in writes:
         subprocess.run([*cmd, 'flash', target, path], check=True)
     subprocess.run([*cmd, '--set-active='+boot[-1]], check=True)

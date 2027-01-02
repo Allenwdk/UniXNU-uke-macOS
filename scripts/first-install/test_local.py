@@ -78,6 +78,15 @@ class Install(unittest.TestCase):
         self.assertEqual([call.args[0][4] for call in self.run_cmd.call_args_list if call.args[0][3]=='flash'],
                          ['boot_b', 'vendor_boot_b', 'macos'])
 
+    def test_interrupted_write(self):
+        self.args.apply = True
+        self.run_cmd.side_effect = subprocess.CalledProcessError(1, 'fastboot')
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.invoke('WRITE TEST boot_b vendor_boot_b macos')
+        with self.assertRaises(FileExistsError):
+            self.invoke('WRITE TEST boot_b vendor_boot_b macos')
+        self.assertEqual(self.run_cmd.call_count, 1)
+
     def test_normal(self):
         self.state['mode'] = 'single'
         self.values['partition-size:userdata'] = hex(100*GIB)
