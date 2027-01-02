@@ -26,7 +26,7 @@ for role in kernel addon; do
         exit 1
     }
     if [[ $role == kernel ]]; then
-        expected=$(gh run view "$run" -R "$repo" --log | sed -n 's/^.*kernel.macho sha256 \([a-f0-9]\{64\}\).*$/\1/p')
+        expected=$(gh run view "$run" -R "$repo" --log | sed -n 's/^.*kernel.macho sha256 \([a-f0-9]\{64\}\).*$/\1/p' | sort -u)
         [[ $expected =~ ^[a-f0-9]{64}$ ]] || exit 1
     fi
     name="$role-$pair-$sha"
