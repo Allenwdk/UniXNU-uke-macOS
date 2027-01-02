@@ -23,6 +23,7 @@ elif [[ "$old" != "$recipient" ]]; then
     echo 'Existing recipient differs. Use the matching local identity.' >&2
     exit 1
 fi
+if [[ ${3:-} == --prepare ]]; then exit 0; fi
 pair=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
 echo "pair=$pair sha=$sha"
 for wf in build-first-install-kernel.yml build-macos27-gpu-addon.yml; do
