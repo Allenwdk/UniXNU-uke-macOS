@@ -58,8 +58,12 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ca-certificates curl git python3 7zip llvm-18
-          command -v 7z
+          sudo apt-get install -y -qq --no-install-recommends ca-certificates curl git python3 llvm-18 fuse3 libfuse3-dev libattr1-dev
+          git clone -q https://github.com/sgan81/apfs-fuse "$RUNNER_TEMP/apfs"
+          git -C "$RUNNER_TEMP/apfs" checkout --detach 66b86bd525e8cb90f9012543be89b1f092b75cf3
+          git -C "$RUNNER_TEMP/apfs" submodule update --init --recursive
+          cmake -S "$RUNNER_TEMP/apfs" -B "$RUNNER_TEMP/apfs/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/apfs/build" --target apfs-fuse -j2
           command -v llvm-lipo-18
           ln -s "$(command -v llvm-lipo-18)" "$RUNNER_TEMP/nativemetal-bin/llvm-lipo"
           mkdir -p "$RUNNER_TEMP/tools"
@@ -97,7 +101,11 @@ jobs:
           esac
           test -f "$OS"
           echo "OS image: $OS"
-          7z e -y "$OS" -o"$RUNNER_TEMP" -r bluetoothd
+          mountpoint="$RUNNER_TEMP/os-root"
+          mkdir "$mountpoint"
+          "$RUNNER_TEMP/apfs/build/apfs-fuse" "$OS" "$mountpoint"
+          trap 'fusermount3 -u "$mountpoint"' EXIT
+          cp "$mountpoint/root/usr/sbin/bluetoothd" "$RUNNER_TEMP/bluetoothd"
           test -s "$RUNNER_TEMP/bluetoothd"
       - name: Assemble and check private runtime
         run: |
