@@ -1,11 +1,13 @@
 # 把 `kernel.macho` 合并进 `vendor_boot.img` 并刷入
 
-公共 CI（`uke-kernel-min-linux` / `uke-kernel-min`）刻意只输出干净的裸 `kernel.macho`（不含私有 `unique-chip-id`、`vroot` 或 `scratch-data.img`）。有两种方式把它合并成可刷写的 `vendor_boot.img`。
+> 仅适用于已有可用基础镜像的单系统更新。首次安装见[本地组装](LOCAL-ASSEMBLY.md)。双系统请遵循[分区隔离要求](../DUALBOOT.md)。
+
+公共 CI（`uke-kernel-min-linux`）刻意只输出干净的裸 `kernel.macho`（不含私有 `unique-chip-id`、`vroot` 或 `scratch-data.img`）。有两种方式把它合并成可刷写的 `vendor_boot.img`。
 
 ## 方式一 —— 平板端无线原地重包（推荐，无需 PC / fastboot）
 
 1. 在平板上安装 [`UniXNU Updater.app`](https://github.com/TongHuaQWQ/UniXNU-Updater)（`>= v0.3.5` / `d271baa`）。
-2. 在 Settings 中选择工作流 `build-kernel-linux.yml`（或 `build-kernel-min.yml`），并指向你的 Fork。
+2. 在 Settings 中选择工作流 `build-kernel-linux.yml`，并指向你的 Fork。
 3. 点击 **Check for Updates → Update**（关闭 Dry-Run）：更新器会自动导出当前槽的 `vendor_boot`，修补 `com.apple.kernel` corecrypto FIPS POST `HMAC-SHA256`，把 `kernel.macho` LZMA 压缩成 `EFI/UniXNU/Payloads/kernel.macho.lzma`（保留设备的 `adt`、`vroot`、`gpuaddon`、`scratch-data.img` 以及持久化的 `trust-registry.json` CDHash），写入备用槽，全量读回校验 SHA-256，并原子切换 A/B 槽。
 
 ## 方式二 —— 宿主机从现有可启动 `vendor_boot.img` 重包 + fastboot

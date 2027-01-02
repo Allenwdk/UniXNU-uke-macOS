@@ -1,6 +1,6 @@
-# 首装内核和运行时（Linux，待端到端验证）
+# 首装内核和运行时（Linux）
 
-从个人 Fork 的仓库根目录执行，使用 Linux 或 WSL、Bash、Git、GitHub CLI、Python 3.11+、age、zstd 和 GNU tar。核对仓库所有者、工作流源码及依赖，先按 AGENTS.md 同步并保留个人分支改动。Fork 要启用 Actions，登录账号需能触发工作流、读取日志和产物、管理 Actions 变量。
+从个人 Fork 的仓库根目录执行，使用 Linux、WSL2 或 macOS、Bash、Git、GitHub CLI、Python 3.11+、age、zstd 和 GNU tar。核对仓库所有者、工作流源码及依赖，先按 AGENTS.md 同步并保留个人分支改动。Fork 要启用 Actions，登录账号需能触发工作流、读取日志和产物、管理 Actions 变量。
 
 ## Agent 执行顺序
 
@@ -20,7 +20,7 @@
    scripts/first-install/receive.sh "$FORK" "$PAIR" "$KEY" "$KERNEL_RUN" "$ADDON_RUN" "$HOME/uke-$PAIR"
    ```
 
-5. 汇报 `report.json`、可选项缺失原因、两次运行链接及未验证条件。此处停止。没有生成 vendor_boot 或 userdata，没有刷写设备。UEFI、Data Seed、系统根镜像、原机资源、ADT、vroot、信任缓存与手工组装仍需按[首装指南](FIRST-INSTALL.md)另行准备。
+5. 汇报 `report.json`、可选项缺失原因、两次运行链接及未验证条件。继续[四项云端构建](BUILD-GITHUB-ACTIONS.md)，取得 UEFI 和 Data Seed 后按[本地组装指南](LOCAL-ASSEMBLY.md)执行。
 
 ## 交付与验收
 
@@ -35,4 +35,4 @@
 
 启动后检查 /var/log/uke-first-install.log 和 /private/var/db/uke-first-install-v1。离线服务每 5 分钟检查完成标记，成功后直接退出。旋转、密码同步、灵动岛需验证服务已加载，Gunyah 从已有 OTA 清单选取。外部 Vulkan ICD 尚未接入，NPU 等不完整组件不计入验收。Updater、Doctor 和账户服务仍独立安装。按[用户态指南](USERLAND-COMPONENTS.md)复核磁盘传感器配置和其他未覆盖项。
 
-正式发布前须在干净 Fork 上验证完整流程，另用空白 Data 验证图形首屏、蓝牙、Wi-Fi、音频、视频、触控、键盘、USB、传感器、断网首启和重启后的 OTA 保留情况。记录真实硬件型号与测试证据。
+配对构建已在个人 Fork 验证。发布前仍需用空白 Data 验证图形首屏、蓝牙、Wi-Fi、音频、视频、触控、键盘、USB、传感器、断网首启和重启后的 OTA 保留情况。记录真实硬件型号与测试证据。

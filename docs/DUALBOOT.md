@@ -1,9 +1,9 @@
 # 双系统共存指南（Android / HyperOS + 原生 16 KiB macOS 27.3）
 
-本指南说明如何在 **Xiaomi Pad 7 / POCO Pad X1（`uke`，SM7675）** 上实现 **Android（Slot A）与原生 16 KiB macOS 27.3（Slot B）无损双系统共存**。
+本指南说明如何在 **Xiaomi Pad 7 / POCO Pad X1（`uke`，SM7675）** 上实现 **Android（Slot A）与原生 16 KiB macOS 27.3（Slot B）双系统共存**。
 
 > [!IMPORTANT]
-> **向后兼容原则**：所有双系统能力均通过可选启动参数（`ufs-part=<name>` 与 `ota-dualboot=1`）按需启用。未传递这两个参数时，内核与脚本行为与单系统版本 **100% 一致**，不会影响现有单系统用户。
+> **向后兼容原则**：所有双系统能力均通过可选启动参数（`ufs-part=<name>` 与 `ota-dualboot=1`）按需启用。未传递这两个参数时，内核与脚本行为与单系统版本一致，不会影响现有单系统用户。
 
 ---
 
@@ -58,51 +58,15 @@ $$\text{目标分区容量} \ge \text{SHNGROOT}(\approx 17\text{ GiB}) + \text{D
    fastboot --disable-verity --disable-verification flash vbmeta_b stock_vbmeta_b.img
    ```
 
-### 步骤 2：规划 LUN 0 独立分区 `macos`
-- **场景 A（已有二分区，如原 WOA `win` 分区）**：无需重分 `userdata`（Android 数据零清空），在 TWRP 下用 `sgdisk` 将原 `win` 分区重命名为 `macos`（例如分区号 35）：
-  ```sh
-  sgdisk --change-name=35:macos /dev/block/sda
-  ```
-  *(也可不改名直接复用原分区名，将启动参数改为 `ufs-part=win`)*。
-- **场景 B（全新双系统）**：在 TWRP 下先备份 Android `/data`，缩小 `userdata` 后在末尾新建名为 `macos` 的 GPT 分区（建议 >= 100 GiB，4 KiB 对齐），再恢复 Android 数据。
+### 步骤 2：确认独立分区
 
-### 步骤 3：构建双系统所需的 4 个刷写产物
-1. **16K UEFI (`boot-uke-unified.img`)**：运行 GitHub Actions `build-uefi.yml`（8G/12G 通用）。
-2. **16K 内核 (`kernel.macho`)**：运行包含本双系统补丁的 `build-kernel-linux.yml`（`defconfig=uke-macos_defconfig`，`ram_sku=auto`，~8 分钟）。
-3. **80 GiB Data Seed (`data.dbr`)**：运行 `build-data-seed.yml`（设置 `data_gib=80`）。
-4. **目标分区根镜像 (`macos-root.img`)**：
-   ```sh
-   # 先在平板/TWRP 获取目标分区精确字节数：
-   # adb shell su -c "blockdev --getsize64 /dev/block/by-name/macos"
-   python3 scripts/build-userdata-root-image.py \
-     --partition macos \
-     --partition-bytes <TARGET_BYTES> \
-     --output build/userdata-root/macos-root.img
-   ```
-5. **打包 `vendor_boot_b.img`**：按常规流程打包 payload 时，在启动参数中追加：
-   ```text
-   ufs-part=macos ota-dualboot=1
-   ```
-   > 首次初始化 `SHNGDATA` 时临时附加一次 `data-reset=1`，进入系统后移除 `data-reset=1` 以便持久化保存数据。
-   > 注意 `DarwinBoot` 命令行总长上限为 **1000 字节**；追加 `ufs-part=macos ota-dualboot=1` 共占 30 字节，可通过 `payload.py` 自动校验长度。
+自动安装要求已有独立、可覆盖的 `macos` GPT 分区。若只有 Android userdata，先备份数据和 GPT，再单独评估分区方案。缩容、重建分区会造成数据丢失，自动流程不执行这些操作。切勿按其他平板的分区号写入。
 
-### 步骤 4：刷入 Slot B 与二分区（全程不触碰 Slot A）
+### 步骤 3：构建并安装
 
-> [!CAUTION]
-> **刷写 `boot_b` 请务必使用 `fastboot flash boot_b`**（切勿用 `dd` 仅覆盖前 2.5 MiB）。若此前 `boot_b` 存在带 96 MiB 末尾 `AVBf` Footer 的原厂内核或 WOA `Mu-uke-avb.img`，局部 `dd` 会残留旧 `AVBf` 指针，导致 ABL 验签报错并把 Slot B 标为 `slot-unbootable:b: yes` 自动回退回 Slot A。
-
-```sh
-# 1. 成对刷入 Slot B 引导与内核 payload（绝不刷 boot_a / vendor_boot_a）
-fastboot flash boot_b        boot-uke-unified.img
-fastboot flash vendor_boot_b vendor_boot_b_dualboot.img
-
-# 2. 将 SHNGROOT 根镜像刷入独立二分区（绝不刷 userdata）
-fastboot flash macos         macos-root.img
-
-# 3. 切到 Slot B 启动 macOS（首次启动）
-fastboot set_active b
-fastboot reboot
-```
+1. 按[四项云端构建](build/BUILD-GITHUB-ACTIONS.md)准备配对内核、完整运行时、UEFI 与匹配容量的 Data Seed。
+2. 按[本地组装](build/LOCAL-ASSEMBLY.md)设置 MODE=dual，使用 B 槽原厂 vendor_boot 和 macos 分区精确容量。检查两份 payload 记录均含 `ufs-part=macos ota-dualboot=1`。
+3. 按[首次安装](build/FIRST-INSTALL.md)先初始化，再换回日常镜像。只写 B 槽和 macos。对 boot_b 使用完整的 Fastboot 分区写入，局部覆盖可能残留旧的 AVB 尾部。
 
 进入 macOS 桌面后，可验证双系统隔离与槽位保护已生效：
 ```sh

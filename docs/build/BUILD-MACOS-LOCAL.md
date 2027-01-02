@@ -1,16 +1,8 @@
-# macOS (Xcode) 本地构建方案
+# macOS 与 Xcode 本地构建
 
-> **重要建议**：如果你只是想为小米平板 7 (`uke`) 出包或日常更新，**请优先使用 [`docs/build/BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md)（纯 Linux 云端 8 分钟零排队）**。
-> 仅当你拥有 Apple Silicon / Intel Mac 且需要在本地构建 **16K 内核**、**`NativeAdrenoMetalV2.bundle`** 或 **本地 APFS Data Seed (`data.dbr`)** 时，再使用本方案。
-> **提示**：`NativeAdrenoMetalV2.bundle` 与 APFS Data Seed 现已支持纯 Linux GitHub Actions（`build-nativemetal-v2.yml` / `build-data-seed.yml`，见 [`BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md) §2 / §4），无需 Mac 即可产出；本节仅保留 Mac 本地离线构建方式。
->
-> *(注：旧版 `docs/build/MACOS-BUILD.md` 是早期 4 KiB `uke_defconfig` 历史笔记，已废弃，请一律以本文档为准。)*
+本页用于驱动开发。普通首装请优先使用[个人 Fork 构建](BUILD-GITHUB-ACTIONS.md)。保持原有工作区和本地修改，分支分叉时先处理差异。
 
----
-
-## ⛔ Gate 0：强制拉取最新代码（禁止跳过！）
-
-> **未执行拉取最新代码前，AI Agent 严禁开始编译或排错！** 绝大多数编译失败（Apple `ld64` 弱符号、Mesa `meson`、8+128 GB 兼容、Apple ID 登录等）都已在最新 `main` 中修复。
+## 0. 工作树与依赖
 
 ```sh
 mkdir -p ~/unixnu-work && cd ~/unixnu-work
@@ -69,7 +61,7 @@ echo "sm7675-common:    $(git -C UniXNU-sm7675-common rev-parse --short HEAD)"
 
 ---
 
-## ⛔ Step 2：本地高通驱动与固件提取（完整照搬 Actions 方法，严禁 AI 乱拼！）
+## Step 2：本地高通驱动与固件提取（完整照搬 Actions 方法，严禁 AI 乱拼！）
 
 > **必看警示**：
 > - **必须使用国行 CN ROM（`--rom cn`，`OS2.0.8.0.VOZCNXM`）**，否则缺少 `nanosic/MCU_Upgrade.bin`（`82,740 B`）与国行 `devauth` TA（`147,544 B`），磁吸键盘将 60 秒断连。
@@ -123,7 +115,7 @@ cd ~/unixnu-work/UniXNU
 ./unixnu defconfig uke-macos_defconfig -D ../UniXNU-uke-macOS
 ./unixnu tree -D ../UniXNU-uke-macOS
 ./unixnu build kernel -D ../UniXNU-uke-macOS
-# 产物：out/uke/macos-27.3-uke/uke-macos_defconfig/kernel/kernel.macho
+# 产物：out/uke/macos-27.3-uke/uke-macos/kernel/kernel.macho
 ```
 
 ### 3.2 （可选）本地构建 `NativeAdrenoMetalV2.bundle`（Adreno 732 V3b + PR #102）
@@ -137,7 +129,7 @@ python3 ~/unixnu-work/UniXNU-uke-macOS/scripts/build-nativemetal-v2.py \
 ```
 
 ### 3.3 （仅首次装机需要）本地构建 APFS Data Seed (`data.dbr`)
-> 仅需生成 Data Seed 时，优先使用纯 Linux GitHub Actions `build-data-seed.yml`（`ubuntu-latest`，见 [`BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md) §4），无需本地 Mac。以下步骤用于必须在 macOS 本地离线生成或需要 `--skip-setup`/`--user` 等自定义参数的情况。
+> 仅需生成 Data Seed 时，优先使用纯 Linux GitHub Actions `build-data-seed.yml`（`ubuntu-latest`，见 [`BUILD-GITHUB-ACTIONS.md`](BUILD-GITHUB-ACTIONS.md)），无需本地 Mac。以下步骤用于必须在 macOS 本地离线生成或需要 `--skip-setup`/`--user` 等自定义参数的情况。
 先确认平板存储容量（**8+128 GB 必须用 `--gib 80`，绝不能用 192**）：
 ```sh
 cd ~/unixnu-work/UniXNU
@@ -147,23 +139,6 @@ sudo python3 scripts/make-macos-data-seed.py "$OS_IMAGE" build/macos-data-seed/d
   --volume-uuid BB2462E2-040E-4F82-9C69-CACB7A872551
 ```
 
-### 3.4 合并 `kernel.macho` 到 `vendor_boot.img` 并刷入备用槽
-参考 [`docs/build/VENDOR-BOOT-REPACK.md`](VENDOR-BOOT-REPACK.md) Option 2 重包 `vendor_boot_new.img`，刷入备用 A/B 槽（永不直接覆盖当前健康槽）：
-```sh
-fastboot flash vendor_boot_b /path/to/vendor_boot_new.img
-fastboot --set-active=b
-fastboot reboot
-```
+## 使用构建结果
 
----
-
-## ⛔ Step 4：首次进系统必做（跳过欢迎页 + 询问地区/时间/管理员密码 + 强制补齐用户态组件）
-
-> **⚠️ 防用户态补丁丢失铁律**：本地编译刷完内核后，用户态组件不会自动落盘！
-> 1. **跳过 Setup Assistant 欢迎页面直进桌面**：AI **必须先主动询问用户管理员密码、时区与地区语言**，再执行 [`docs/build/BUILD-GITHUB-ACTIONS.md` Step 3](BUILD-GITHUB-ACTIONS.md#-step-3首次进系统跳过欢迎页面直进桌面--询问地区时间管理员密码ai-必做)。
-> 2. **强制补齐并体检全部用户态组件**（自动旋转、SEP 密码同步、灵动岛、Gunyah）并**必装 `UniXNU Updater.app` 与 `UniXNU Doctor.app`**：
->    ```sh
->    sudo python3 scripts/install-userland-components.py --apply
->    python3 scripts/check-userland-components.py --strict
->    ```
->    全部通过后，将 [`UniXNU Updater.app`](https://github.com/TongHuaQWQ/UniXNU-Updater/releases) 与 [`UniXNU Doctor.app`](https://github.com/TongHuaQWQ/UniXNU-Doctor/releases) 装入 `/Applications/`：用 Updater 安装 **Apple ID / App Store / iCloud 套件**，再用 Doctor 跑一遍 20 项全栈自检（含 Safari `AppCryptex` 挂载核验）。
+已有正常系统时按[更新指南](UPDATES.md)选择对应组件。首次安装需要[配对产物和本地组装](LOCAL-ASSEMBLY.md)，禁止直接将内核刷入启动分区。启动后查看[用户配置](FIRST-BOOT.md)。

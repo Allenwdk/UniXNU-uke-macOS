@@ -1,7 +1,5 @@
 # 首次安装与 GPU 更新
 
-> 首装内核与运行时请先按[双工作流指南](FIRST-INSTALL-ACTIONS.md) 配对构建、解密、核验并停止。不要自动组装 vendor_boot 或刷写。常规内核和独立 V2 入口用于更新。新首装路径待 CI 和真机验证。
-
 首次安装需要一份能启动的完整镜像。已有系统更新 Metal 驱动时，Updater 可以从当前槽读取基础镜像，保留其他组件，只替换一个 bundle。两条路径需要不同的产物。
 
 ## 首次安装前核对产物
@@ -9,13 +7,11 @@
 | 产物 | 来源 | 使用边界 |
 |---|---|---|
 | UEFI 启动镜像 | `build-uefi.yml` → `uke-uefi` | 对应 boot 分区 |
-| XNU 与内核驱动 | `build-kernel-linux.yml` → `uke-kernel-min-linux` | 自动调用 `fetch-xiaomi-firmware.yml`，使用国行固件缓存 `v4-cn` |
-| 用户态 Metal V2 | `build-nativemetal-v2.yml` → `uke-nativemetal-v2` | 提供 `NativeAdrenoMetalV2.bundle` 和校验文件 |
-| 首装运行时 | `build-macos27-gpu-addon.yml` | Linux 组装 V2 及蓝牙，交付加密的 gpuaddon.bin 和 manifest.json |
-| 蓝牙辅助程序 | `build-macos27-bt-helpers.yml` → `macos27-bt-helpers` | 单独提供 BlueTool、QcaBTType0.dylib 和启动配置，需核实最终镜像是否已包含 |
+| XNU 与内核驱动 | `build-first-install-kernel.yml` | 与下项共享配对号，独立解密 |
+| 首装运行时 | `build-macos27-gpu-addon.yml` | 已含 NativeMetal V2、蓝牙辅助程序与固件，保留 manifest.json |
 | APFS Data 卷 | `build-data-seed.yml` → `data.dbr` | 按设备容量生成，不包含 macOS 系统根镜像 |
 
-**以上产物仍需组装。** 当前没有一个工作流将这组文件、一致的系统根镜像、设备所需的 ADT、vroot、trustcache 和 scratch-data 全部组装为首次安装的 `vendor_boot` 和 `userdata`。不要把独立的内核、Data 卷或 GPU 包直接当作分区镜像刷入。按[首次安装指南](FIRST-INSTALL.md)核对镜像和备份，并在首次启动后完成[用户态组件检查](USERLAND-COMPONENTS.md)。
+**以上产物仍需组装。** 当前没有一个工作流将这组文件、一致的系统根镜像、设备所需的 ADT、vroot、trustcache 和 scratch-data 全部组装为首次安装的 `vendor_boot` 和 `userdata`。不要把独立的内核、Data 卷或 GPU 包直接当作分区镜像刷入。按[本地组装](LOCAL-ASSEMBLY.md)和[安装指南](FIRST-INSTALL.md)核对镜像和备份，并在首次启动后完成[用户态组件检查](USERLAND-COMPONENTS.md)。
 
 首装工作流与独立 V2 入口共用 Linux 编译步骤。组装前检查两个发布标记、启动辅助程序、蓝牙固件和最终文件的信任清单。
 

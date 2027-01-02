@@ -1,37 +1,12 @@
 # Agent Guide — `UniXNU-uke-macOS` (Xiaomi Pad 7 / POCO Pad X1 · `uke`, SM7675)
 
-> 首装内核与运行时请先按[双工作流指南](docs/build/FIRST-INSTALL-ACTIONS.md) 配对构建、解密、核验并停止。不要自动组装 vendor_boot 或刷写。常规内核和独立 V2 入口用于更新。新首装路径待 CI 和真机验证。
+## Before changing anything
 
-> **Read this file first before editing, building, or dispatching CI.**
-> This document is the concise entry point for AI coding agents (Antigravity, Claude Code, Codex, Cursor, etc.) and contributors helping users build, debug, or package native **16 KiB macOS 27.3 (`26C5035r`)** on **Xiaomi Pad 7 / POCO Pad X1 (`uke`, Qualcomm SM7675 / Adreno 732, 8 GB & 12 GB RAM)**.
-> Detailed guidance lives in `docs/` — see the routing table in §3.
-
----
-
-## ⛔ 0. MANDATORY AI AGENT EXECUTION GATES (DO NOT SKIP OR REORDER)
-
-> **Every AI agent MUST enforce all 5 gates in order. Skipping steps causes broken builds, missing Qualcomm firmware, lost userland patches, or getting stuck in Setup Assistant.**
-
-1. **Gate 0 — FORCE PULL LATEST CODE FIRST (NON-NEGOTIABLE)**:
-   - Most user-reported issues (8+128 GB UFS 3.1, App Store space error, Apple ID / PR #12 four-piece stack, rotation/Dynamic Island first-install activation, Wi-Fi DHCP) are **already fixed on latest `main`**.
-   - **Before any build, edit, or troubleshooting**, sync the local checkout / user's Fork to `TongHuaQWQ/UniXNU-uke-macOS:main` (`git fetch origin && git pull --ff-only origin main`, or `gh repo sync ... --source TongHuaQWQ/UniXNU-uke-macOS --branch main --force`) and **print the resulting commit hash** to the user. Do NOT proceed on stale code.
-2. **Gate 1 — Route to the Exact Build Guide (Prefer GitHub Actions Pure Linux CI)**:
-   - 🌟 **Primary (99% of users, ~8 min, zero local Mac/toolchain)**: [`docs/build/BUILD-GITHUB-ACTIONS.md`](docs/build/BUILD-GITHUB-ACTIONS.md) — Ubuntu Linux cloud build (`build-kernel-linux.yml`) with automatic CN Xiaomi CDN firmware streaming.
-   - **Windows WSL2 local build**: [`docs/build/BUILD-WSL.md`](docs/build/BUILD-WSL.md).
-   - **macOS (Xcode) local build**: [`docs/build/BUILD-MACOS-LOCAL.md`](docs/build/BUILD-MACOS-LOCAL.md) (replaces legacy 4 KiB `docs/build/MACOS-BUILD.md`).
-3. **Gate 2 — Local Qualcomm Firmware Extraction MUST Match Actions**:
-   - NEVER improvise or skip firmware blobs. Run `python3 scripts/fetch-xiaomi-firmware.py --rom cn --partitions bluetooth,modem,vendor,odm --out .cache/firmware` (MUST use `--rom cn` `OS2.0.8.0.VOZCNXM` for `nanosic/MCU_Upgrade.bin` + CN `devauth` TA), copy `.cache/firmware/uke-gpu` to `../UniXNU/.cache/firmware/uke-gpu`, and run `drivers/Ath12kWifi/tools/fetch-sources.py` + `drivers/QcomIris/tools/fetch-sources.py`.
-4. **Gate 3 — Skip First-Boot Setup Assistant & ASK User for Locale / Timezone / Admin Password**:
-   - Never leave a user stuck on macOS Setup Assistant. **Before configuring**, the AI MUST explicitly ask the user for: **(a) Admin password**, **(b) Timezone** (e.g. `Asia/Shanghai`), and **(c) Locale / Language** (e.g. `zh_CN`).
-   - Then write `/private/var/db/.AppleSetupDone` + `com.apple.SetupAssistant` skip keys, apply `systemsetup -settimezone`, `AppleLocale`/`AppleLanguages`, `dscl . -passwd /Users/unixnu "<PASS>"`, and `SecureToken` fix (exact commands in [`docs/build/BUILD-GITHUB-ACTIONS.md` Step 3](docs/build/BUILD-GITHUB-ACTIONS.md)).
-5. **Gate 4 — Mandatory Companion Apps (`UniXNU Updater` + `UniXNU Doctor`), Userland Component Install & Safari/AppCryptex Check**:
-   - Flashing `boot.img` + `vendor_boot.img` **NEVER** installs userland components.
-   - After first boot and every update, you **MUST**:
-     1. Run `sudo python3 scripts/install-userland-components.py --apply`, then `python3 scripts/check-userland-components.py --strict` until it exits `0` (verifies files AND `launchctl print system/<label>`). See [`docs/build/USERLAND-COMPONENTS.md`](docs/build/USERLAND-COMPONENTS.md).
-     2. Install **`UniXNU Updater.app`** (`https://github.com/TongHuaQWQ/UniXNU-Updater/releases`) into `/Applications/` (for the AppleAuthStore stack & future wireless OTA).
-     3. Install **`UniXNU Doctor.app`** (`https://github.com/TongHuaQWQ/UniXNU-Doctor/releases` — or let `UniXNU Updater` auto-install it) into `/Applications/`, then run `"/Applications/UniXNU Doctor.app/Contents/MacOS/UniXNUDoctor" --cli` to verify all 20 items (Qualcomm blobs, loaded daemons, **Safari / `AppCryptex`** at `/System/Volumes/Preboot/Cryptexes/App`).
-
----
+- Read the task-specific [documentation index](docs/README.md). For a user installation, follow [the automated build guide](docs/build/AI-BUILD.md). Ask about single or dual boot first. Stop after local verification to ask about flashing. Device writes need explicit consent for this session and confirmation of the exact targets. Never repartition automatically.
+- Keep all components in their working locations. Do not create a distribution archive or upload local results. After authorized installation, confirm normal boot with the user, then hand over the first-boot guide.
+- Before development, check the worktree and remotes. Fetch upstream main, fast-forward when possible and report the revision. Preserve local work and fork-only commits. Never force-sync a diverged branch.
+- Use a short-lived branch for nontrivial changes. Run the relevant tests, commit only task files and integrate locally. Push only when requested.
+- Local kernel work must follow the [Linux](docs/build/BUILD-LINUX.md) or [macOS](docs/build/BUILD-MACOS-LOCAL.md) guide. Keep CN OS2.0.8.0.VOZCNXM firmware inputs, the A732 cache and the locked Ath12kWifi and QcomIris sources aligned with CI.
 
 ## 1. Project Overview & Key Directories
 
@@ -56,7 +31,7 @@
 | `patches/xnu/series` | Ordered XNU patch series applied by both `validate` CI and `./unixnu tree` (includes `patches/xnu-12377/` and `patches/exp-16k/`) |
 | `package/`, `drivers/`, `kits/` | Board-side probes/drivers and local board overrides (see `feeds.toml` for pinned overrides) |
 | `scripts/` | Build & verification scripts (`build-nativemetal-v2.py`, `rust-pac-rewrite.py`, `check-patch-copies.py`, `check-16k-contract.py`, …) |
-| `.github/workflows/` | `ci.yml` (`validate`), `build-kernel-linux.yml`, `build-kernel-min.yml`, `build-nativemetal-v2.yml`, `build-apple-auth-store.yml`, `build-uefi.yml`, `build-data-seed.yml`, `fetch-xiaomi-firmware.yml` |
+| `.github/workflows/` | `ci.yml` (`validate`), `build-kernel-linux.yml`, `build-first-install-kernel.yml`, `build-macos27-gpu-addon.yml`, `build-nativemetal-v2.yml`, `build-apple-auth-store.yml`, `build-uefi.yml`, `build-data-seed.yml`, `fetch-xiaomi-firmware.yml` |
 | `proprietary-files.txt` | SHA-256 manifest of device firmware blobs (kept locally in `.cache/firmware/`, NEVER committed) |
 | `userland-components.json` | Machine-readable on-device userland component registry (checked by `scripts/check-userland-components.py`) |
 
@@ -83,19 +58,6 @@
 
 ---
 
-## 3. Where Everything Lives (Docs Index)
+## 3. Validation and references
 
-| Task / Topic | Read this |
-| --- | --- |
-| Cloud CI build & dispatch (default) | [`docs/build/BUILD-GITHUB-ACTIONS.md`](docs/build/BUILD-GITHUB-ACTIONS.md) |
-| Local build on Windows/WSL2 | [`docs/build/BUILD-WSL.md`](docs/build/BUILD-WSL.md) |
-| Local build on macOS (Xcode) | [`docs/build/BUILD-MACOS-LOCAL.md`](docs/build/BUILD-MACOS-LOCAL.md) |
-| Full first-time install (Android → macOS) | [`docs/build/FIRST-INSTALL.md`](docs/build/FIRST-INSTALL.md) |
-| Repack `kernel.macho` into `vendor_boot.img` | [`docs/build/VENDOR-BOOT-REPACK.md`](docs/build/VENDOR-BOOT-REPACK.md) |
-| 8 GB / 12 GB memory architecture | [`docs/build/MEMORY-8G-12G.md`](docs/build/MEMORY-8G-12G.md) |
-| 8+128 GB UFS 3.1 storage compatibility | [`docs/build/STORAGE-128GB-UFS31.md`](docs/build/STORAGE-128GB-UFS31.md) |
-| Userland components (check/repair) | [`docs/build/USERLAND-COMPONENTS.md`](docs/build/USERLAND-COMPONENTS.md) |
-| AppleAuthStore & macOS 27.3 userland config | [`docs/build/APPLE-AUTH-STORE.md`](docs/build/APPLE-AUTH-STORE.md) |
-| OTA, Ed25519 signing, component versioning | [`docs/build/OTA-MAINTENANCE.md`](docs/build/OTA-MAINTENANCE.md) |
-| Known pitfalls (ld64, Mesa, runner queue, logs) | [`docs/build/PITFALLS.md`](docs/build/PITFALLS.md) |
-| Log capture from recovery (`UkeLastLog`) | [`docs/RECOVERY-LOG.md`](docs/RECOVERY-LOG.md) |
+Run `python3 -m unittest discover -s scripts/first-install` for installation changes. Run `python3 scripts/check-dualboot-host.py` for boot mode changes. See [development](docs/DEVELOPMENT.md), [OTA maintenance](docs/build/OTA-MAINTENANCE.md) and [installation recovery](docs/build/FIRST-INSTALL.md).

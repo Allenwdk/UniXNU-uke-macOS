@@ -18,7 +18,7 @@
 
 ## 8+128 GB 用户 / Agent 操作步骤
 
-1. **内核与 UEFI**：使用**完全相同**的通用 16K `boot.img` 与 `vendor_boot.img`（`build-kernel-linux.yml` / `build-kernel-min.yml`，`ram_sku=auto`）。**不要**修改 `board.toml`，也不要全局禁用 MCQ。
+1. **内核与 UEFI** 按[四项构建指南](BUILD-GITHUB-ACTIONS.md)获取通用内核与 UEFI。按本机参数组装 vendor_boot。保留 board.toml 默认的 MCQ 配置。
 2. **构建 80 GiB APFS Data Seed（必需 —— 不要用 192 GiB seed）**：
    - **通过 GitHub Actions**（`build-data-seed.yml`，`ubuntu-latest` 纯 Linux 构建，无需 macOS runner）：dispatch 时填 `data_gib=80`（`80 + ~16.4 root + 1 log reserve ≈ 97.4 GiB < 104 GiB`），并保持 `volume_uuid=BB2462E2-040E-4F82-9C69-CACB7A872551`。
    - **或在 macOS 本地（可选 —— 只需 Data Seed 时优先用上面的 Actions，无需 Mac）**：
