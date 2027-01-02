@@ -127,7 +127,7 @@ static constexpr IOReturn kIOReturnSuccess = 0;
 static constexpr IOReturn kIOReturnError = -1;
 static std::vector<uint8_t> gDisk;
 
-static void bzero(void *p, size_t n) { std::memset(p, 0, n); }
+#define bzero(p, n) std::memset((p), 0, (n))
 
 struct SHA256_CTX { std::vector<uint8_t> buf; };
 static void SHA256_Init(SHA256_CTX *c) { c->buf.clear(); }
