@@ -16,7 +16,7 @@ if [[ ! -e "$identity" ]]; then
     age-keygen -o "$identity"
 fi
 recipient=$(age-keygen -y "$identity")
-old=$(gh variable list -R "$repo" --limit 1000 --json name,value --jq '.[] | select(.name=="UKE_AGE_RECIPIENT") | .value')
+old=$(gh api --paginate "repos/$repo/actions/variables" --jq '.variables[] | select(.name=="UKE_AGE_RECIPIENT") | .value')
 if [[ -z "$old" ]]; then
     gh variable set UKE_AGE_RECIPIENT -R "$repo" --body "$recipient"
 elif [[ "$old" != "$recipient" ]]; then
