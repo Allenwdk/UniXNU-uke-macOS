@@ -190,7 +190,7 @@ jobs:
         run: |
           if [ -n "${OTA_SIGNING_KEY:-}" ] && [ -f out-uefi/boot-uke-unified.img ]; then
             python3 -c 'import cryptography' 2>/dev/null || python3 -m pip install --quiet cryptography
-            python3 scripts/sign-ota.py sign-file \
+            python3 UniXNU-uke/scripts/sign-ota.py sign-file \
               --key-env OTA_SIGNING_KEY \
               --in out-uefi/boot-uke-unified.img \
               --out out-uefi/boot-uke-unified.img.sig
