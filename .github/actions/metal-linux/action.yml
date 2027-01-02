@@ -90,8 +90,10 @@ runs:
         LD64="$XNU_LINUX_PREFIX/cctools/bin/ld"
         STRIP="$XNU_LINUX_PREFIX/cctools/bin/strip"
         AR="$(command -v llvm-ar)"
-        CLANG="$(command -v clang)"
-        CLANGXX="$(command -v clang++)"
+        sudo apt-get install -y --no-install-recommends clang-20
+        CLANG="$(command -v clang-20)"
+        CLANGXX="$(command -v clang++-20)"
+        "$CLANG" -target arm64e-apple-macos15.0 -fsyntax-only -xc - <<< "#include <ptrauth.h>"
         test -x "$LD64"
         test -x "$STRIP"
         install -m755 UniXNU-uke/scripts/linux/nativemetal-clang "$BIN/clang"
